@@ -1,0 +1,27 @@
+# DreamerV3 Distributed Parallel Training
+# ========================================
+
+# Core DreamerV3 dependencies
+jax[cuda12]>=0.4.20
+jaxlib>=0.4.20
+ninjax>=1.0
+optax>=0.1.7
+chex>=0.1.7
+
+# DreamerV3 framework packages
+# Install from: https://github.com/danijar/dreamerv3
+elements>=1.0
+embodied>=1.0
+
+# Distributed communication
+portal>=1.0
+cloudpickle>=2.2.0
+
+# Configuration
+ruamel.yaml>=0.17
+
+# Numerical
+numpy>=1.24
+
+# System monitoring (optional but recommended)
+psutil>=5.9

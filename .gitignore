@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Training artifacts
+logs/
+checkpoints/
+ckpt/
+*.ckpt
+*.pkl
+
+# Logging outputs
+*.jsonl
+events.out.tfevents.*
+wandb/
+
+# Environment-specific
+.env

@@ -1,0 +1,97 @@
+# DreamerV3 Distributed Parallel Training Configuration
+# =====================================================
+# Default hyperparameters for distributed multi-process training.
+
+# --- Task & Environment ---
+task: dmc_walker_walk          # Format: suite_taskname (e.g., atari_pong, dmc_walker_walk, crafter_reward)
+seed: 0
+
+# --- Training ---
+batch_size: 16
+batch_length: 64
+report_length: 32
+consec_train: 1
+consec_report: 1
+replay_context: 1
+
+# --- Replay Buffer ---
+replay:
+  size: 5000000               # Total replay capacity (number of transitions)
+  online: true
+  chunksize: 1024
+  fracs:
+    uniform: 1.0
+    priority: 0.0
+    recency: 0.0
+  prio:
+    exponent: 0.8
+    maxfrac: 0.5
+    initial: .inf
+    zero_on_sample: true
+  recexp: 1.0
+
+# --- Run Settings ---
+run:
+  steps: 10000000000           # Total environment steps
+  duration: 0                  # Max wall-clock seconds (0 = unlimited)
+  train_ratio: 32.0            # Gradient steps per environment step
+  log_every: 120               # Seconds between metric writes
+  report_every: 300            # Seconds between evaluation reports
+  save_every: 900              # Seconds between checkpoint saves
+  envs: 16                     # Number of parallel training environments
+  eval_envs: 4                 # Number of parallel evaluation environments
+  eval_eps: 1                  # Evaluation episodes per report
+  report_batches: 1            # Batches per report call
+  from_checkpoint: ''          # Path to pretrained checkpoint (optional)
+  episode_timeout: 180         # Seconds before dropping stale episode stats
+
+  # Distributed-specific settings
+  actor_addr: 'localhost:{auto}'   # Actor server address ({auto} = free port)
+  replay_addr: 'localhost:{auto}'  # Replay server address
+  logger_addr: 'localhost:{auto}'  # Logger server address
+  actor_batch: -1                  # Observations batched per policy call (-1 = envs // 2)
+  actor_threads: 1                 # Actor server worker threads
+  agent_process: false             # Isolate agent in separate OS process
+  remote_replay: false             # Launch replay on a separate machine
+  remote_envs: false               # Launch envs on separate machines
+
+# --- Logging ---
+logger:
+  outputs: [jsonl, scope]
+  filter: 'score|length|fps|ratio|train/loss/'
+  timer: true
+  fps: 15
+  user: ''
+
+# --- JAX ---
+jax:
+  platform: cuda
+  compute_dtype: bfloat16
+  policy_devices: [0]
+  train_devices: [0]
+  prealloc: true
+  jit: true
+
+# --- DreamerV3 Agent Defaults ---
+agent:
+  enc:
+    typ: simple
+    simple: {mlp_layers: 5, mlp_units: 1024, cnn_depth: 96, cnn_kernels: [4, 4, 4, 4], norm: rms}
+  dyn:
+    typ: rssm
+    rssm: {deter: 4096, stoch: 32, classes: 32, unroll: true, initial: learned, unimix: 0.01}
+  dec:
+    typ: simple
+    simple: {mlp_layers: 5, mlp_units: 1024, cnn_depth: 96, cnn_kernels: [5, 5, 6, 6], norm: rms, outscale: 1.0}
+  rewhead: {layers: 5, units: 1024, norm: rms, dist: symlog_disc, outscale: 0.0, bins: 255}
+  conhead: {layers: 5, units: 1024, norm: rms, dist: binary, outscale: 1.0}
+  policy: {layers: 5, units: 1024, norm: rms, dist: onehot, outscale: 1.0}
+  value: {layers: 5, units: 1024, norm: rms, dist: symlog_disc, outscale: 0.0, bins: 255}
+  loss_scales: {rec: 1.0, dyn: 0.5, rep: 0.1, reward: 1.0, cont: 1.0, policy: 1.0, value: 1.0}
+  imag_length: 15
+  imag_loss:
+    actent: 0.0003
+    lam: 0.95
+    slowreg: 1.0
+  slowvalue: {decay: 0.98, every: 1}
+  opt: {lr: 0.0001, eps: 0.00000001, warmup: 1000, agc: 0.3, wd: 0.0}
